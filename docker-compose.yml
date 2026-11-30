@@ -45,6 +45,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_SITE_URL: ${VITE_SITE_URL:-http://localhost:8080}
     container_name: braganca-tech-frontend
     restart: unless-stopped
     depends_on:

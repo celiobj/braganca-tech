@@ -1,5 +1,7 @@
 FROM node:25-alpine AS build
 WORKDIR /app
+ARG VITE_SITE_URL=http://localhost:8080
+ENV VITE_SITE_URL=$VITE_SITE_URL
 COPY package*.json ./
 RUN npm ci
 COPY . .
