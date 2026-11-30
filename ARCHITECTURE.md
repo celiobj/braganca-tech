@@ -1,4 +1,4 @@
-# Arquitetura efetivamente implementada — Fases 1 a 4
+# Arquitetura efetivamente implementada — Fases 1 a 5
 
 ## Visão geral
 
@@ -87,6 +87,8 @@ braganca-tech/
   `robots.txt` usando a origem absoluta configurada em `VITE_SITE_URL`.
 - `/admin/login` autentica o administrador; rotas `/admin/*` passam pelo guard de sessão
   e usam um layout próprio, separado da navegação pública.
+- Páginas e módulos administrativos são carregados sob demanda com `React.lazy` e `Suspense`,
+  mantendo o código do painel fora do bundle inicial.
 - A camada Axios envia cookies com credenciais e busca um token CSRF antes de cada operação
   mutável (`POST`, `PUT`, `PATCH` e `DELETE`).
 - O painel permite manter projetos, tecnologias, serviços, experiências, perfil institucional
@@ -110,6 +112,12 @@ Controller -> DTO validado -> Service -> Repository -> Entity JPA -> PostgreSQL
   `HttpOnly`, `SameSite=Strict`, `Path=/api`; o JWT não é incluído no corpo JSON.
 - `GET /api/auth/csrf` disponibiliza o token CSRF; escrita exige o cabeçalho
   `X-XSRF-TOKEN`, inclusive para `POST /api/public/contacts`.
+- `IpRateLimitFilter` aplica janelas móveis por IP antes da validação CSRF: até 10 tentativas
+  de login por minuto e 5 contatos por 10 minutos; excedentes recebem HTTP 429 e `Retry-After`.
+- O filtro usa o `X-Real-IP` definido pelo proxy e mantém contadores em memória, limitados a
+  50.000 chaves e com limpeza periódica; os contadores são reiniciados quando a aplicação
+  reinicia. Em múltiplas instâncias do backend, é necessário substituir esse estado local por
+  armazenamento compartilhado.
 - `GET /api/auth/me` retorna a identidade autenticada; `POST /api/auth/refresh` emite
   outro JWT para uma sessão ainda válida; `POST /api/auth/logout` expira o cookie.
 - Não há cadastro público. `AdminBootstrapRunner` cria o administrador inicial somente
@@ -171,10 +179,8 @@ As rotas administrativas exigem JWT de administrador e protegem operações mut�
 - O Nginx aplica headers básicos de segurança.
 - A configuração CORS do backend permite origens de desenvolvimento local.
 - O banco não é publicado externamente.
-- Limitação de tentativas de login e de requisições no formulário ainda precisam ser avaliadas.
 - HTTPS e configuração de produção para VPS ainda estão pendentes.
 
 ## Próximas fases
 
-1. Fase 5: ampliar testes e revisar responsividade, acessibilidade, desempenho e segurança.
-2. Fase 6: configuração de produção, HTTPS, backup e implantação em VPS.
+1. Fase 6: configuração de produção, HTTPS, backup e implantação em VPS.

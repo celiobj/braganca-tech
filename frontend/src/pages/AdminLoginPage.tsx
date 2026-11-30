@@ -32,7 +32,7 @@ export function AdminLoginPage() {
     <main className="admin-login-page">
       <Link to="/" className="admin-back-link"><ArrowLeft size={17} /> Voltar ao site</Link>
       <section className="admin-login-card">
-        <span className="admin-login-icon"><LockKeyhole size={22} /></span>
+        <span className="admin-login-icon"><LockKeyhole aria-hidden="true" size={22} /></span>
         <p className="eyebrow">ÁREA RESTRITA</p>
         <h1>Acesso administrativo</h1>
         <p className="admin-muted">Entre com as credenciais de administrador.</p>
