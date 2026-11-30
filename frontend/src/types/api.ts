@@ -54,3 +54,54 @@ export interface ContactInput {
 export interface MessageResponse {
   message: string
 }
+
+export interface AdminUser {
+  email: string
+  name: string
+  role: string
+}
+
+export interface AuthResponse {
+  user: AdminUser
+  expiresAt: string
+}
+
+export interface DashboardSummary {
+  projects: number
+  technologies: number
+  services: number
+  messages: number
+  unreadMessages: number
+}
+
+export interface ContactMessage extends ContactInput {
+  id: number
+  read: boolean
+  createdAt: string
+}
+
+export interface PageResponse<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+}
+
+export type ProfileInput = Omit<Profile, 'id'>
+export type TechnologyInput = Omit<Technology, 'id'>
+export type ServiceInput = Omit<Service, 'id'>
+export interface Experience {
+  id: number
+  company: string
+  position: string
+  description: string | null
+  startDate: string | null
+  endDate: string | null
+  current: boolean
+  displayOrder: number
+}
+export type ExperienceInput = Omit<Experience, 'id'>
+export type ProjectInput = Omit<Project, 'id' | 'technologies'> & {
+  technologyIds: number[]
+}

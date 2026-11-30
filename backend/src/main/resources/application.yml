@@ -25,6 +25,20 @@ management:
 server:
   port: 8080
 
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER:braganca-tech}
+    cookie:
+      secure: ${COOKIE_SECURE:false}
+  admin:
+    bootstrap:
+      enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+      name: ${ADMIN_BOOTSTRAP_NAME:}
+      email: ${ADMIN_BOOTSTRAP_EMAIL:}
+      password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+
 springdoc:
   api-docs:
     path: /api-docs

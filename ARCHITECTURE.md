@@ -1,4 +1,4 @@
-# Arquitetura efetivamente implementada — Fases 1 a 3
+# Arquitetura efetivamente implementada — Fases 1 a 4
 
 ## Visão geral
 
@@ -16,7 +16,10 @@ Nginx (:8080)
                          v
                    React SPA
 
-Spring Boot -> Spring Data JPA -> PostgreSQL 17
+React SPA: páginas públicas + painel administrativo protegido
+
+Spring Security: cookie JWT + CSRF -> Controllers -> Services
+                                              -> Spring Data JPA -> PostgreSQL 17
                    Flyway gerencia o schema
 ```
 
@@ -28,7 +31,8 @@ Spring Boot -> Spring Data JPA -> PostgreSQL 17
 | cliente HTTP | Axios | Comunicação tipada com APIs REST |
 | interface | CSS responsivo, Lucide React | Layout, ícones e acessibilidade |
 | frontend-nginx | Nginx Alpine | Arquivos estáticos e fallback SPA |
-| backend | Java 17, Spring Boot 3.5 | API REST |
+| backend | Java 17, Spring Boot 3.5, Spring Security | API REST, autenticação e autorização |
+| autenticação | JWT HS256, cookie HttpOnly, BCrypt | Sessão administrativa stateless |
 | persistência | Spring Data JPA, PostgreSQL 17 | Dados da aplicação |
 | migrações | Flyway | Evolução e carga inicial do schema |
 | proxy de entrada | Nginx Alpine | Proxy reverso e headers básicos |
@@ -47,11 +51,12 @@ braganca-tech/
 │       ├── exception/
 │       ├── mapper/
 │       ├── repository/
+│       ├── security/
 │       └── service/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   ├── context/
+│   │   ├── context/       # tema e estado de autenticação administrativa
 │   │   ├── hooks/
 │   │   ├── pages/
 │   │   ├── services/
@@ -80,6 +85,12 @@ braganca-tech/
   no localStorage.
 - Títulos, descrições e Open Graph são atualizados por rota. O build gera `sitemap.xml` e
   `robots.txt` usando a origem absoluta configurada em `VITE_SITE_URL`.
+- `/admin/login` autentica o administrador; rotas `/admin/*` passam pelo guard de sessão
+  e usam um layout próprio, separado da navegação pública.
+- A camada Axios envia cookies com credenciais e busca um token CSRF antes de cada operação
+  mutável (`POST`, `PUT`, `PATCH` e `DELETE`).
+- O painel permite manter projetos, tecnologias, serviços, experiências, perfil institucional
+  e mensagens (leitura e exclusão); o dashboard apresenta contagens da API.
 
 ## Fluxo do backend
 
@@ -89,10 +100,20 @@ Controller -> DTO validado -> Service -> Repository -> Entity JPA -> PostgreSQL
 
 - DTOs de entrada/saída evitam expor entidades JPA nos endpoints.
 - Jakarta Validation valida requisições e um `RestControllerAdvice` trata erros de domínio
-  e de validação.
+  e de validação; falhas de autenticação também têm resposta JSON padronizada.
 - Consultas administrativas que listam projetos, serviços, tecnologias e contatos aceitam
   paginação do Spring Data.
 - OpenAPI está disponível em `/api-docs`; Swagger UI em `/swagger-ui.html`.
+- Spring Security mantém o backend stateless. O resource server valida JWT HS256 e resolve
+  o token do cookie `BT_SESSION`; as APIs administrativas exigem `ROLE_ADMIN`.
+- `POST /api/auth/login` autentica usando BCrypt e emite JWT de 30 minutos em cookie
+  `HttpOnly`, `SameSite=Strict`, `Path=/api`; o JWT não é incluído no corpo JSON.
+- `GET /api/auth/csrf` disponibiliza o token CSRF; escrita exige o cabeçalho
+  `X-XSRF-TOKEN`, inclusive para `POST /api/public/contacts`.
+- `GET /api/auth/me` retorna a identidade autenticada; `POST /api/auth/refresh` emite
+  outro JWT para uma sessão ainda válida; `POST /api/auth/logout` expira o cookie.
+- Não há cadastro público. `AdminBootstrapRunner` cria o administrador inicial somente
+  com `ADMIN_BOOTSTRAP_ENABLED=true`, valida as credenciais e grava senha com BCrypt.
 
 ## Banco de dados
 
@@ -116,6 +137,8 @@ Públicas:
 - `GET /api/public/services`
 - `GET /api/public/experiences`
 - `POST /api/public/contacts`
+- `GET /api/auth/csrf`, `POST /api/auth/login`, `GET /api/auth/me`,
+  `POST /api/auth/refresh` e `POST /api/auth/logout`
 
 Administrativas já expostas pela API:
 
@@ -128,7 +151,7 @@ Administrativas já expostas pela API:
 - `GET /api/admin/contacts`, `PUT /api/admin/contacts/{id}/read`,
   `DELETE /api/admin/contacts/{id}`
 
-As rotas administrativas ainda não estão protegidas por autenticação; isso pertence à Fase 4.
+As rotas administrativas exigem JWT de administrador e protegem operações mutáveis por CSRF.
 
 ## Infraestrutura e configuração
 
@@ -148,12 +171,10 @@ As rotas administrativas ainda não estão protegidas por autenticação; isso p
 - O Nginx aplica headers básicos de segurança.
 - A configuração CORS do backend permite origens de desenvolvimento local.
 - O banco não é publicado externamente.
-- Login JWT, autorização das rotas administrativas, controle de tentativas e limitação de
-  requisições no formulário ainda não foram implementados.
+- Limitação de tentativas de login e de requisições no formulário ainda precisam ser avaliadas.
 - HTTPS e configuração de produção para VPS ainda estão pendentes.
 
 ## Próximas fases
 
-1. Fase 4: painel administrativo, autenticação JWT e proteção efetiva das APIs administrativas.
-2. Fase 5: ampliar testes e revisar responsividade, acessibilidade, desempenho e segurança.
-3. Fase 6: configuração de produção, HTTPS, backup e implantação em VPS.
+1. Fase 5: ampliar testes e revisar responsividade, acessibilidade, desempenho e segurança.
+2. Fase 6: configuração de produção, HTTPS, backup e implantação em VPS.

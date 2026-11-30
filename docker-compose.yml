@@ -29,6 +29,13 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-braganca_tech}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-braganca}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-braganca}
+      JWT_SECRET: ${JWT_SECRET:?Set a unique JWT_SECRET in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-braganca-tech}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
+      ADMIN_BOOTSTRAP_NAME: ${ADMIN_BOOTSTRAP_NAME:-}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
     depends_on:
       database:
         condition: service_healthy
