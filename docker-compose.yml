@@ -1,0 +1,83 @@
+services:
+  database:
+    image: postgres:17-alpine
+    container_name: braganca-tech-database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-braganca_tech}
+      POSTGRES_USER: ${POSTGRES_USER:-braganca}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-braganca}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - braganca-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-braganca} -d ${POSTGRES_DB:-braganca_tech}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: braganca-tech-backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-braganca_tech}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-braganca}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-braganca}
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - braganca-network
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: braganca-tech-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - braganca-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8081/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  nginx:
+    image: nginx:1.29-alpine
+    container_name: braganca-tech-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      frontend:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+    networks:
+      - braganca-network
+
+networks:
+  braganca-network:
+    driver: bridge
+
+volumes:
+  postgres_data:

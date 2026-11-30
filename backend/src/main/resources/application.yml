@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: braganca-tech-backend
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/braganca_tech}
+    username: ${SPRING_DATASOURCE_USERNAME:braganca}
+    password: ${SPRING_DATASOURCE_PASSWORD:braganca}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+server:
+  port: 8080
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
