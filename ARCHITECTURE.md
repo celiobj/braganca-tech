@@ -1,4 +1,4 @@
-# Arquitetura efetivamente implementada — Fases 1 a 5
+# Arquitetura implementada — Fases 1 a 5 e preparação de produção
 
 ## Visão geral
 
@@ -66,7 +66,11 @@ braganca-tech/
 │   └── Dockerfile
 ├── nginx/default.conf
 ├── docker-compose.yml
+├── docker-compose.prod.yml
+├── deployment/Caddyfile
+├── ops/backup-postgres.sh
 ├── .env.example
+├── .env.production.example
 ├── ARCHITECTURE.md
 └── README.md
 ```
@@ -164,6 +168,8 @@ As rotas administrativas exigem JWT de administrador e protegem operações mut�
 ## Infraestrutura e configuração
 
 - O cliente acessa Nginx pela porta `HTTP_PORT` (padrão `8080`).
+- O overlay de produção termina TLS automaticamente no Caddy (portas 80/443), que encaminha
+  tráfego ao Nginx; em produção, a porta publicada pelo Nginx fica restrita ao loopback.
 - O proxy envia `/api/*`, `/api-docs`, `/swagger-ui/*` e `/actuator/*` ao backend.
 - As demais rotas são encaminhadas ao Nginx do frontend, que aplica o fallback da SPA.
 - Os containers usam a rede privada `braganca-network`; PostgreSQL tem volume persistente.
@@ -173,14 +179,19 @@ As rotas administrativas exigem JWT de administrador e protegem operações mut�
   apenas de referência para execução local.
 - `VITE_SITE_URL` deve ser substituído pela origem pública real no build de produção para que o
   sitemap gerado contenha URLs corretas.
+- `docker-compose.prod.yml` ativa o perfil Spring `prod`, cookie seguro, CORS restrito e
+  desativa Swagger/OpenAPI.
+- `ops/backup-postgres.sh` cria dumps locais com retenção configurável; cópia off-site e teste
+  de restauração ainda dependem da escolha do destino e da operação na VPS.
 
 ## Segurança e limites atuais
 
 - O Nginx aplica headers básicos de segurança.
 - A configuração CORS do backend permite origens de desenvolvimento local.
 - O banco não é publicado externamente.
-- HTTPS e configuração de produção para VPS ainda estão pendentes.
+- A configuração de produção e HTTPS está preparada, mas depende de domínio/DNS e VPS reais.
+- O backup local está preparado; retenção off-site e validação de restauração ainda estão pendentes.
 
 ## Próximas fases
 
-1. Fase 6: configuração de produção, HTTPS, backup e implantação em VPS.
+1. Fase 6: concluir DNS/VPS, validar HTTPS e restauração, e configurar cópia off-site.

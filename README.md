@@ -4,8 +4,9 @@ Portfólio profissional e plataforma de apresentação de serviços da BRAGANÇA
 
 ## Estado atual
 
-As Fases 1 a 4 estão implementadas: infraestrutura Docker, API e banco de dados,
-site público responsivo e painel administrativo autenticado.
+As Fases 1 a 5 estão implementadas: infraestrutura Docker, API e banco de dados,
+site público responsivo, painel administrativo autenticado e testes/revisão de segurança.
+A Fase 6 prepara a configuração de produção, HTTPS, backups e implantação em VPS.
 
 - React 19 com Vite e TypeScript no frontend.
 - Spring Boot 3.5 com Java 17 no backend.
@@ -15,6 +16,7 @@ site público responsivo e painel administrativo autenticado.
 - Flyway com tabelas de perfil, projetos, tecnologias, serviços, experiências, contatos e usuários.
 - APIs públicas e administrativas documentadas com OpenAPI.
 - Login administrativo com JWT em cookie `HttpOnly`, proteção CSRF e autorização por perfil.
+- Limites por IP para tentativas de login e envios de contato.
 - Painel para projetos, tecnologias, serviços, experiências, perfil institucional e mensagens.
 - Tema claro/escuro com preferência persistida no navegador.
 - Sitemap gerado no build a partir de `VITE_SITE_URL`.
@@ -83,6 +85,42 @@ domínio público real.
 Em produção, configure `COOKIE_SECURE=true` atrás de HTTPS. O cookie de autenticação
 é `HttpOnly`, `SameSite=Strict`, limitado a `/api` e contém um JWT com validade de
 30 minutos. As operações de escrita exigem CSRF, inclusive o formulário público de contato.
+
+## Preparar a implantação em VPS
+
+O overlay `docker-compose.prod.yml` usa Caddy para TLS automático e restringe a porta
+HTTP do Nginx à interface local. Antes de iniciar:
+
+1. Aponte os registros DNS `A` (e `AAAA`, se disponível) do domínio para o IP público da VPS.
+2. Libere as portas TCP 80 e 443 (e UDP 443 para HTTP/3) no firewall da VPS/provedor.
+3. Crie `.env.production` a partir de `.env.production.example`. Configure o domínio e e-mail
+   reais, gere segredos únicos e fortes para PostgreSQL/JWT e confirme `COOKIE_SECURE=true`
+   (definido pelo overlay). Não use os valores de exemplo em produção.
+4. Inicie os serviços:
+
+   ```sh
+   docker compose --env-file .env.production \
+     -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+   ```
+
+O HTTPS só pode ser validado depois de DNS e firewall estarem prontos. O backend usa o perfil
+`prod`, restringe CORS ao domínio configurado e desativa Swagger/OpenAPI. Habilite o bootstrap
+administrativo temporariamente apenas se necessário e desligue-o depois do primeiro acesso.
+
+## Backup PostgreSQL
+
+O script `ops/backup-postgres.sh` cria um dump PostgreSQL em formato custom, com permissões
+restritas, verifica que não está vazio e remove dumps identificados com mais de 30 dias. A
+retenção e o diretório são configuráveis:
+
+```sh
+BACKUP_DIR=/var/backups/braganca-tech BACKUP_RETENTION_DAYS=30 \
+  bash ops/backup-postgres.sh
+```
+
+Agende o comando diariamente no `cron`/`systemd` da VPS e monitore o resultado. O script cobre
+backups locais; configure também uma cópia externa e teste a restauração para recuperação após
+falha ou perda da VPS.
 
 ## Validar o frontend localmente
 
