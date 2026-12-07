@@ -34,9 +34,7 @@ function App() {
                 <Route path="admin" element={<AdminLayout />}>
                   <Route index element={<AdminDashboardPage />} />
                   <Route path="projects" element={<AdminProjectsPage />} />
-                  <Route path="technologies" element={<AdminCatalogPage />} />
-                  <Route path="services" element={<AdminCatalogPage />} />
-                  <Route path="experiences" element={<AdminCatalogPage />} />
+                  <Route path=":section" element={<AdminCatalogPage />} />
                   <Route path="contacts" element={<AdminContactsPage />} />
                   <Route path="profile" element={<AdminProfilePage />} />
                 </Route>

@@ -4,16 +4,16 @@ Portfólio profissional e plataforma de apresentação de serviços da BRAGANÇA
 
 ## Estado atual
 
-As Fases 1 a 5 estão implementadas: infraestrutura Docker, API e banco de dados,
-site público responsivo, painel administrativo autenticado e testes/revisão de segurança.
-A Fase 6 prepara a configuração de produção, HTTPS, backups e implantação em VPS.
+O backend da aplicação é exclusivamente Go. O Compose mantém PostgreSQL, Go,
+frontend React, Nginx e, no overlay de produção, Caddy para HTTPS.
 
 - React 19 com Vite e TypeScript no frontend.
-- Spring Boot 3.5 com Java 17 no backend.
+- Go com Gin e pgx atendendo todas as APIs públicas e administrativas.
 - PostgreSQL 17.
 - Nginx como proxy reverso e servidor do frontend.
 - Docker Compose para executar toda a aplicação.
-- Flyway com tabelas de perfil, projetos, tecnologias, serviços, experiências, contatos e usuários.
+- Migrações SQL versionadas com histórico compatível com Flyway para perfil, projetos,
+  tecnologias, serviços, experiências, contatos e usuários.
 - APIs públicas e administrativas documentadas com OpenAPI.
 - Login administrativo com JWT em cookie `HttpOnly`, proteção CSRF e autorização por perfil.
 - Limites por IP para tentativas de login e envios de contato.
@@ -21,13 +21,18 @@ A Fase 6 prepara a configuração de produção, HTTPS, backups e implantação 
 - Tema claro/escuro com preferência persistida no navegador.
 - Sitemap gerado no build a partir de `VITE_SITE_URL`.
 
+O Nginx encaminha `/api/`, `/actuator/`, `/api-docs` e Swagger ao backend Go.
+As migrações SQL versionadas V1/V2 são mantidas em `backend-go/migrations/sql`;
+o runner Go preserva o histórico e os checksums Flyway existentes antes de aplicar
+qualquer versão pendente, sem depender do Flyway CLI ou de Java.
+
 O primeiro administrador é criado somente quando o bootstrap opcional é habilitado.
 Não existe cadastro público nem credencial administrativa padrão.
 
 ## Pré-requisitos
 
 - Docker Desktop com Docker Compose.
-- Opcional para desenvolvimento fora do Docker: Node.js 25+, Java 17 e Maven.
+- Opcional para testes do frontend e das APIs: Node.js 25+.
 
 ## Executar com Docker
 
@@ -76,7 +81,7 @@ Não existe cadastro público nem credencial administrativa padrão.
    - API de status: http://localhost:8080/api/status
    - API pública: http://localhost:8080/api/public
    - Saúde do backend: http://localhost:8080/actuator/health
-   - Swagger/OpenAPI: http://localhost:8080/swagger-ui.html
+   - Swagger/OpenAPI (desativado em produção): http://localhost:8080/swagger-ui.html
 
 Para implantação em outro domínio, defina `VITE_SITE_URL` no `.env` antes de construir a
 imagem do frontend. O valor é usado como origem absoluta no sitemap e deve corresponder ao
@@ -85,6 +90,8 @@ domínio público real.
 Em produção, configure `COOKIE_SECURE=true` atrás de HTTPS. O cookie de autenticação
 é `HttpOnly`, `SameSite=Strict`, limitado a `/api` e contém um JWT com validade de
 30 minutos. As operações de escrita exigem CSRF, inclusive o formulário público de contato.
+Configure `TRUSTED_PROXY_CIDRS` com a sub-rede Docker confiável que contém o Nginx;
+o overlay de produção falha fechado se esse valor estiver ausente.
 
 ## Preparar a implantação em VPS
 
@@ -95,7 +102,8 @@ HTTP do Nginx à interface local. Antes de iniciar:
 2. Libere as portas TCP 80 e 443 (e UDP 443 para HTTP/3) no firewall da VPS/provedor.
 3. Crie `.env.production` a partir de `.env.production.example`. Configure o domínio e e-mail
    reais, gere segredos únicos e fortes para PostgreSQL/JWT e confirme `COOKIE_SECURE=true`
-   (definido pelo overlay). Não use os valores de exemplo em produção.
+   (definido pelo overlay). Defina também `TRUSTED_PROXY_CIDRS` para a sub-rede Docker do
+   proxy. Não use os valores de exemplo em produção.
 4. Inicie os serviços:
 
    ```sh
@@ -103,9 +111,10 @@ HTTP do Nginx à interface local. Antes de iniciar:
      -f docker-compose.yml -f docker-compose.prod.yml up -d --build
    ```
 
-O HTTPS só pode ser validado depois de DNS e firewall estarem prontos. O backend usa o perfil
-`prod`, restringe CORS ao domínio configurado e desativa Swagger/OpenAPI. Habilite o bootstrap
-administrativo temporariamente apenas se necessário e desligue-o depois do primeiro acesso.
+O HTTPS só pode ser validado depois de DNS e firewall estarem prontos. O backend Go usa o
+ambiente `prod`, restringe CORS ao domínio configurado e desativa Swagger/OpenAPI. Habilite o
+bootstrap administrativo temporariamente apenas se necessário e desligue-o depois do primeiro
+acesso.
 
 ## Backup PostgreSQL
 

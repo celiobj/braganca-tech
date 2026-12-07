@@ -18,20 +18,27 @@ services:
       retries: 10
       start_period: 20s
 
-  backend:
+  backend-go:
     build:
-      context: ./backend
+      context: ./backend-go
       dockerfile: Dockerfile
-    container_name: braganca-tech-backend
+    container_name: braganca-tech-backend-go
     restart: unless-stopped
     environment:
-      SPRING_PROFILES_ACTIVE: dev
-      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-braganca_tech}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-braganca}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-braganca}
+      GO_BACKEND_HOST: 0.0.0.0
+      GO_BACKEND_PORT: 8082
+      GO_ENVIRONMENT: ${GO_ENVIRONMENT:-dev}
+      DATABASE_URL: ""
+      DB_HOST: database
+      DB_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-braganca_tech}
+      POSTGRES_USER: ${POSTGRES_USER:-braganca}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-braganca}
       JWT_SECRET: ${JWT_SECRET:?Set a unique JWT_SECRET in .env}
       JWT_ISSUER: ${JWT_ISSUER:-braganca-tech}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-172.21.0.0/16}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
       ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
       ADMIN_BOOTSTRAP_NAME: ${ADMIN_BOOTSTRAP_NAME:-}
       ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-}
@@ -41,12 +48,6 @@ services:
         condition: service_healthy
     networks:
       - braganca-network
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/127.0.0.1/8080'"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 30s
 
   frontend:
     build:
@@ -57,8 +58,8 @@ services:
     container_name: braganca-tech-frontend
     restart: unless-stopped
     depends_on:
-      backend:
-        condition: service_healthy
+      backend-go:
+        condition: service_started
     networks:
       - braganca-network
     healthcheck:
@@ -79,8 +80,8 @@ services:
     depends_on:
       frontend:
         condition: service_healthy
-      backend:
-        condition: service_healthy
+      backend-go:
+        condition: service_started
     networks:
       - braganca-network
 

@@ -1,0 +1,394 @@
+openapi: 3.0.3
+info:
+  title: BRAGANÇA TECH API
+  version: 1.0.0
+servers:
+  - url: /
+paths:
+  /actuator/health:
+    get:
+      operationId: health
+      responses:
+        "200": { description: Healthy }
+        "503": { description: Unhealthy }
+  /api/status:
+    get:
+      responses:
+        "200": { description: Operational status }
+  /api/public/profile:
+    get:
+      responses:
+        "200": { description: Institutional profile }
+        "404": { description: Profile not found }
+  /api/public/projects:
+    get:
+      responses:
+        "200": { description: Active projects }
+  /api/public/projects/featured:
+    get:
+      responses:
+        "200": { description: Featured active projects }
+  /api/public/projects/{id}:
+    get:
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        "200": { description: Project }
+        "404": { description: Project not found }
+  /api/public/technologies:
+    get:
+      responses:
+        "200": { description: Active technologies }
+  /api/public/services:
+    get:
+      responses:
+        "200": { description: Active services }
+  /api/public/experiences:
+    get:
+      responses:
+        "200": { description: Experiences }
+  /api/public/contacts:
+    post:
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContactRequest"
+      responses:
+        "201": { description: Contact created }
+        "400": { description: Validation error }
+        "429": { description: Rate limited }
+  /api/auth/csrf:
+    get:
+      responses:
+        "200": { description: CSRF token }
+  /api/auth/login:
+    post:
+      security: [{ csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200": { description: Authenticated }
+        "401": { description: Invalid credentials }
+  /api/auth/me:
+    get:
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Current administrator }
+        "401": { description: Unauthorized }
+  /api/auth/refresh:
+    post:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      responses:
+        "200": { description: Refreshed session }
+        "401": { description: Unauthorized }
+  /api/auth/logout:
+    post:
+      security: [{ csrfToken: [] }]
+      responses:
+        "204": { description: Logged out }
+  /api/admin/dashboard:
+    get:
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Dashboard counts }
+  /api/admin/projects:
+    get:
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Project page }
+    post:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequest"
+      responses:
+        "201": { description: Project created }
+  /api/admin/projects/{id}:
+    put:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequest"
+      responses:
+        "200": { description: Project updated }
+        "404": { description: Project not found }
+    delete:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Project deleted }
+        "404": { description: Project not found }
+  /api/admin/technologies:
+    get:
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Technology page }
+        "401": { description: Unauthorized }
+    post:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnologyRequest"
+      responses:
+        "201": { description: Technology created }
+        "400": { description: Validation error }
+        "401": { description: Unauthorized }
+        "403": { description: Invalid CSRF token }
+  /api/admin/technologies/{id}:
+    put:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnologyRequest"
+      responses:
+        "200": { description: Technology updated }
+        "400": { description: Validation error }
+        "404": { description: Technology not found }
+    delete:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Technology deleted }
+        "404": { description: Technology not found }
+  /api/admin/services:
+    get:
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Service page }
+        "401": { description: Unauthorized }
+    post:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceRequest"
+      responses:
+        "201": { description: Service created }
+        "400": { description: Validation error }
+        "401": { description: Unauthorized }
+        "403": { description: Invalid CSRF token }
+  /api/admin/services/{id}:
+    put:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceRequest"
+      responses:
+        "200": { description: Service updated }
+        "400": { description: Validation error }
+        "404": { description: Service not found }
+    delete:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Service deleted }
+        "404": { description: Service not found }
+  /api/admin/experiences:
+    get:
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200": { description: Experiences }
+        "401": { description: Unauthorized }
+    post:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExperienceRequest"
+      responses:
+        "201": { description: Experience created }
+        "400": { description: Validation error }
+        "401": { description: Unauthorized }
+        "403": { description: Invalid CSRF token }
+  /api/admin/experiences/{id}:
+    put:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExperienceRequest"
+      responses:
+        "200": { description: Experience updated }
+        "400": { description: Validation error }
+        "404": { description: Experience not found }
+    delete:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Experience deleted }
+        "404": { description: Experience not found }
+  /api/admin/profile:
+    put:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileRequest"
+      responses:
+        "200": { description: Profile updated }
+        "400": { description: Validation error }
+        "401": { description: Unauthorized }
+        "403": { description: Invalid CSRF token }
+  /api/admin/contacts:
+    get:
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200": { description: Contact page }
+        "401": { description: Unauthorized }
+  /api/admin/contacts/{id}/read:
+    put:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "200": { description: Contact marked as read }
+        "404": { description: Contact not found }
+  /api/admin/contacts/{id}:
+    delete:
+      security: [{ cookieAuth: [], csrfToken: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        "204": { description: Contact deleted }
+        "404": { description: Contact not found }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: BT_SESSION
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-XSRF-TOKEN
+  schemas:
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 180 }
+        password: { type: string, maxLength: 72 }
+    ContactRequest:
+      type: object
+      required: [name, email, subject, message]
+      properties:
+        name: { type: string, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 180 }
+        subject: { type: string, maxLength: 180 }
+        message: { type: string, maxLength: 4000 }
+    TechnologyRequest:
+      type: object
+      required: [name, category, displayOrder]
+      properties:
+        name: { type: string, maxLength: 100 }
+        category: { type: string, maxLength: 50 }
+        icon: { type: string, nullable: true, maxLength: 100 }
+        displayOrder: { type: integer, format: int32 }
+        active: { type: boolean }
+    ServiceRequest:
+      type: object
+      required: [name, description, displayOrder]
+      properties:
+        name: { type: string, maxLength: 120 }
+        description: { type: string, maxLength: 500 }
+        icon: { type: string, nullable: true, maxLength: 100 }
+        displayOrder: { type: integer, format: int32 }
+        active: { type: boolean }
+    ExperienceRequest:
+      type: object
+      required: [company, position, displayOrder]
+      properties:
+        company: { type: string, maxLength: 120 }
+        position: { type: string, maxLength: 120 }
+        description: { type: string, nullable: true, maxLength: 4000 }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        current: { type: boolean }
+        displayOrder: { type: integer, format: int32 }
+    ProfileRequest:
+      type: object
+      required: [companyName, slogan]
+      properties:
+        companyName: { type: string, maxLength: 120 }
+        slogan: { type: string, maxLength: 180 }
+        description: { type: string, nullable: true, maxLength: 4000 }
+        about: { type: string, nullable: true, maxLength: 4000 }
+        email: { type: string, format: email, nullable: true, maxLength: 180 }
+        phone: { type: string, nullable: true, maxLength: 30 }
+        linkedinUrl: { type: string, nullable: true, maxLength: 255 }
+        githubUrl: { type: string, nullable: true, maxLength: 255 }
+        logoUrl: { type: string, nullable: true, maxLength: 255 }
+    ProjectRequest:
+      type: object
+      required: [title, description, displayOrder]
+      properties:
+        title: { type: string, maxLength: 180 }
+        description: { type: string, maxLength: 500 }
+        detailedDescription: { type: string, nullable: true, maxLength: 4000 }
+        imageUrl: { type: string, nullable: true, maxLength: 255 }
+        githubUrl: { type: string, nullable: true, maxLength: 255 }
+        demoUrl: { type: string, nullable: true, maxLength: 255 }
+        category: { type: string, nullable: true, maxLength: 80 }
+        featured: { type: boolean }
+        displayOrder: { type: integer, format: int32 }
+        active: { type: boolean }
+        technologyIds:
+          type: array
+          items: { type: integer, format: int64 }
